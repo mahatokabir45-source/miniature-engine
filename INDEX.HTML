@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Business Manager — Professional</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+body{font-family:Arial,Helvetica,sans-serif;margin:0;background:#f4f6f9;transition:0.3s}
+body.dark{background:#1c1e26;color:#eee}
+header{background:#2c3e50;color:#fff;padding:14px 16px;text-align:center;transition:0.3s}
+body.dark header{background:#121317}
+.login-box{width:320px;margin:80px auto;background:#fff;padding:20px;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,0.08);transition:0.3s}
+body.dark .login-box{background:#2c2c38;color:#eee;box-shadow:0 6px 18px rgba(0,0,0,0.5)}
+.login-box input{width:100%;padding:10px;margin:8px 0;border:1px solid #ccc;border-radius:6px;box-sizing:border-box}
+.login-box button{width:100%;padding:10px;background:#2c3e50;color:#fff;border:none;border-radius:6px;cursor:pointer}
+body.dark .login-box button{background:#16a085}
+.container{display:none;padding:18px;max-width:1400px;margin:0 auto;transition:0.3s}
+.dashboard-header{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.logout-btn{background:#e74c3c;color:#fff;border:none;padding:8px 14px;border-radius:6px;cursor:pointer}
+.top-controls{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-top:18px}
+.card{background:#fff;padding:14px;border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,0.05);text-align:center;transition:0.3s}
+body.dark .card{background:#2c2c38;box-shadow:0 4px 12px rgba(0,0,0,0.5)}
+.card h3{margin:0;font-size:14px;color:#333}
+body.dark .card h3{color:#eee}
+.card p{font-size:18px;margin:8px 0 0;color:#111}
+body.dark .card p{color:#fff}
+.grid-2{display:grid;grid-template-columns:2fr 1fr;gap:18px;margin-top:18px}
+.panel{background:#fff;padding:14px;border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,0.05);transition:0.3s}
+body.dark .panel{background:#2c2c38;box-shadow:0 4px 12px rgba(0,0,0,0.5)}
+table{width:100%;border-collapse:collapse;margin-top:12px}
+th,td{padding:8px;border-bottom:1px solid #eee;text-align:center;font-size:14px}
+body.dark th, body.dark td{border-color:#444}
+th{background:#2c3e50;color:#fff;font-weight:600}
+input[type="text"],input[type="number"],select{padding:8px;border-radius:6px;border:1px solid #ddd;width:100%;box-sizing:border-box}
+.row{display:flex;gap:8px}
+.row > *{flex:1}
+.btn{padding:8px 10px;border:none;border-radius:6px;cursor:pointer}
+.btn-primary{background:#2c3e50;color:#fff}
+.btn-danger{background:#e74c3c;color:#fff}
+.btn-warning{background:#f39c12;color:#fff}
+.btn-success{background:#16a085;color:#fff}
+.action-btn{padding:6px 8px;border-radius:6px;border:none;cursor:pointer}
+.small{font-size:13px;padding:6px 8px}
+#charts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+canvas{background:#fff;padding:8px;border-radius:8px;transition:0.3s}
+body.dark canvas{background:#2c2c38}
+.muted{color:#666;font-size:13px}
+body.dark .muted{color:#aaa}
+.history-list{max-height:220px;overflow:auto}
+.flex-between{display:flex;justify-content:space-between;align-items:center}
+</style>
+</head>
+<body>
+<header>
+  <h1>Smart Business Manager</h1>
+  <button class="btn btn-warning" onclick="toggleDark()">Toggle Dark Mode</button>
+</header>
+
+<!-- Login -->
+<div class="login-box" id="loginBox">
+  <h2>Login</h2>
+  <input id="username" placeholder="username (admin)">
+  <input id="password" type="password" placeholder="password (1234)">
+  <button onclick="login()" class="btn btn-primary">Login</button>
+</div>
+
+<!-- Dashboard -->
+<div class="container" id="dashboard">
+  <div class="dashboard-header">
+    <div>
+      <h2 id="greet">Dashboard</h2>
+      <div class="muted" id="login-note">Logged in as admin</div>
+    </div>
+    <div class="top-controls">
+      <button class="logout-btn" onclick="logout()">Logout</button>
+    </div>
+  </div>
+
+  <!-- Summary Cards -->
+  <div class="cards" id="summaryCards">
+    <div class="card"><h3>Total Units Sold</h3><p id="total-sales">0</p></div>
+    <div class="card"><h3>Total Revenue</h3><p id="total-revenue">$0</p></div>
+    <div class="card"><h3>Total Expenses</h3><p id="total-expenses">$0</p></div>
+    <div class="card"><h3>Profit</h3><p id="total-profit">$0</p></div>
+    <div class="card"><h3>Total Products</h3><p id="total-products">0</p></div>
+    <div class="card"><h3>Total Customers</h3><p id="total-customers">0</p></div>
+  </div>
+
+  <div class="grid-2">
+    <!-- Left Panel -->
+    <div>
+      <div class="panel">
+        <div class="flex-between">
+          <h3>Product Management</h3>
+          <div class="muted">Add / edit / sell / restock</div>
+        </div>
+        <div style="margin-top:12px" class="row">
+          <input id="productName" placeholder="Product name">
+          <input id="productPrice" placeholder="Price" type="number">
+          <input id="productQty" placeholder="Quantity" type="number">
+          <button class="btn btn-primary" onclick="addProductFromInputs()">Add</button>
+        </div>
+        <table id="productTable">
+          <thead><tr><th>Name</th><th>Price</th><th>Total</th><th>Sold</th><th>Remaining</th><th>Actions</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <!-- Charts -->
+      <div id="charts">
+        <div class="panel">
+          <h3>Units Sold (per product)</h3>
+          <canvas id="soldChart"></canvas>
+        </div>
+        <div class="panel">
+          <h3>Remaining Stock</h3>
+          <canvas id="stockChart"></canvas>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-top:12px">
+        <h3>Profit & Loss Trend</h3>
+        <canvas id="profitChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Right Panel -->
+    <div>
+      <!-- Customers -->
+      <div class="panel">
+        <h3>Customers</h3>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <input id="custName" placeholder="Customer name">
+          <button class="btn btn-primary" onclick="addCustomer()">Add</button>
+        </div>
+        <table id="customerTable" style="margin-top:12px">
+          <thead><tr><th>Name</th><th>Actions</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <!-- Expenses -->
+      <div class="panel" style="margin-top:12px">
+        <h3>Expenses</h3>
+        <div class="row" style="margin-top:8px">
+          <input id="expenseDesc" placeholder="Expense description">
+          <input id="expenseAmount" type="number" placeholder="Amount">
+          <button class="btn btn-primary" onclick="addExpense()">Add</button>
+        </div>
+        <table id="expenseTable" style="margin-top:12px">
+          <thead><tr><th>Date</th><th>Description</th><th>Amount</th><th>Actions</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <!-- Transactions -->
+      <div class="panel" style="margin-top:12px">
+        <h3>Transactions</h3>
+        <div class="row" style="margin-top:8px">
+          <input id="transCust" placeholder="Customer name">
+          <select id="transProduct"></select>
+          <input id="transQty" type="number" placeholder="Qty">
+          <button class="btn btn-success" onclick="addTransaction()">Add</button>
+        </div>
+        <table id="transactionTable" style="margin-top:12px">
+          <thead><tr><th>Date</th><th>Customer</th><th>Product</th><th>Qty</th><th>Total</th><th>Actions</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <!-- Forex -->
+      <div class="panel" style="margin-top:12px">
+        <h3>Forex Converter</h3>
+        <div class="row" style="margin-top:8px">
+          <input id="forexAmount" type="number" placeholder="Amount in USD">
+          <select id="forexCurrency">
+            <option value="EUR">EUR</option>
+            <option value="GBP">GBP</option>
+            <option value="JPY">JPY</option>
+            <option value="NPR">NPR</option>
+          </select>
+          <button class="btn btn-primary" onclick="convertForex()">Convert</button>
+        </div>
+        <div class="muted" id="forexResult" style="margin-top:6px"></div>
+      </div>
+
+      <!-- Stock History -->
+      <div class="panel" style="margin-top:12px">
+        <h3>Stock History</h3>
+        <div class="history-list" id="stockHistoryList" style="margin-top:8px"></div>
+        <div style="margin-top:10px;display:flex;gap:8px">
+          <button class="btn small" onclick="clearStockHistory()">Clear History</button>
+          <div class="muted" style="margin-left:auto">Entries persist in localStorage</div>
+        </div>
+      </div>
+
+      <!-- AI Insights -->
+      <div class="panel" style="margin-top:12px">
+        <h3>AI Insights</h3>
+        <div id="aiBox" class="muted">AI insights will appear here.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ---------- Data ----------
+let products = JSON.parse(localStorage.getItem('products') || '[]');
+let customers = JSON.parse(localStorage.getItem('customers') || '[]');
+let expenses = JSON.parse(localStorage.getItem('expenses') || '[]');
+let stockHistory = JSON.parse(localStorage.getItem('stockHistory') || '[]');
+let transactions = JSON.parse(localStorage.getItem('transactions') || '[]');
+
+// ---------- Auth ----------
+function login(){const u=document.getElementById('username').value.trim();const p=document.getElementById('password').value.trim();if(u==='admin'&&p==='1234'){document.getElementById('loginBox').style.display='none';document.getElementById('dashboard').style.display='block';document.getElementById('greet').innerText=`Welcome, ${u}!`;renderAll();}else{alert('Invalid username or password (use admin / 1234)');}}
+function logout(){document.getElementById('dashboard').style.display='none';document.getElementById('loginBox').style.display='block';document.getElementById('username').value='';document.getElementById('password').value='';}
+
+// ---------- Dark Mode ----------
+function toggleDark(){document.body.classList.toggle('dark');}
+
+// ---------- Persist ----------
+function persistAll(){localStorage.setItem('products',JSON.stringify(products));localStorage.setItem('customers',JSON.stringify(customers));localStorage.setItem('expenses',JSON.stringify(expenses));localStorage.setItem('stockHistory',JSON.stringify(stockHistory));localStorage.setItem('transactions',JSON.stringify(transactions));}
+
+// ---------- Product ----------
+function addProductFromInputs(){const n=document.getElementById('productName').value.trim();const p=parseFloat(document.getElementById('productPrice').value);const q=parseInt(document.getElementById('productQty').value);if(!n||isNaN(p)||isNaN(q)){alert('Enter valid product details');return;}products.push({name:n,price:p,total:q,sold:0});persistAll();renderAll();document.getElementById('productName').value='';document.getElementById('productPrice').value='';document.getElementById('productQty').value='';}
+
+// ---------- Customer ----------
+function addCustomer(){const name=document.getElementById('custName').value.trim();if(!name){alert('Enter a name');return;}customers.push({name});persistAll();renderAll();document.getElementById('custName').value='';}
+
+// ---------- Expenses ----------
+function addExpense(){const d=document.getElementById('expenseDesc').value.trim();const a=parseFloat(document.getElementById('expenseAmount').value);if(!d||isNaN(a)||a<=0){alert('Enter valid expense');return;}expenses.unshift({date:new Date().toISOString(),desc:d,amount:a});persistAll();renderAll();document.getElementById('expenseDesc').value='';document.getElementById('expenseAmount').value='';}
+
+// ---------- Transactions ----------
+function addTransaction(){const cust=document.getElementById('transCust').value.trim();const idx=document.getElementById('transProduct').selectedIndex;const qty=parseInt(document.getElementById('transQty').value);if(!cust||idx<0||isNaN(qty)||qty<=0){alert('Enter valid transaction');return;}const p=products[idx];if(p.total-p.sold<qty){alert('Not enough stock!');return;}p.sold+=qty;transactions.unshift({date:new Date().toISOString(),customer:cust,product:p.name,qty:qty,total:qty*p.price});stockHistory.unshift({date:new Date().toISOString(),product:p.name,action:'Sold',qty:qty});persistAll();renderAll();document.getElementById('transCust').value='';document.getElementById('transQty').value='';}
+
+// ---------- Forex ----------
+function convertForex(){const amt=parseFloat(document.getElementById('forexAmount').value);const cur=document.getElementById('forexCurrency').value;if(isNaN(amt)||amt<=0){alert('Enter valid amount');return;}const rates={EUR:0.93,GBP:0.82,JPY:144.7,NPR:150.5};document.getElementById('forexResult').innerText=`${amt} USD = ${(amt*rates[cur]).toFixed(2)} ${cur}`;}
+
+// ---------- Render ----------
+function renderAll(){renderProducts();renderCustomers();renderExpenses();renderTransactions();renderStockHistory();renderSummary();renderCharts();renderProfitChart();generateAIInsights();populateProductDropdown();}
+function populateProductDropdown(){const s=document.getElementById('transProduct');s.innerHTML='';products.forEach((p,i)=>{const o=document.createElement('option');o.value=i;o.innerText=p.name;s.appendChild(o);});}
+
+// ---------- Render Tables ----------
+function renderProducts(){const tbody=document.querySelector('#productTable tbody');tbody.innerHTML='';products.forEach((p,i)=>{const r=p.total-p.sold;const tr=document.createElement('tr');if(r<=5)tr.style.backgroundColor='#f8d7da';tr.innerHTML=`<td contenteditable="true" onblur="editField(${i},0,this.innerText)">${p.name}</td><td contenteditable="true" onblur="editField(${i},1,this.innerText)">${p.price}</td><td contenteditable="true" onblur="editField(${i},2,this.innerText)">${p.total}</td><td>${p.sold}</td><td>${r}</td><td><button class="action-btn small" onclick="sellProduct(${i})">Sell</button><button class="action-btn small" onclick="restockProduct(${i})">Restock</button><button class="action-btn small" onclick="deleteProduct(${i})">Delete</button></td>`;tbody.appendChild(tr);});}
+function renderCustomers(){const tbody=document.querySelector('#customerTable tbody');tbody.innerHTML='';customers.forEach((c,i)=>{const tr=document.createElement('tr');tr.innerHTML=`<td contenteditable="true" onblur="editCustomer(${i},this.innerText)">${c.name}</td><td><button class="action-btn small" onclick="deleteCustomer(${i})">Delete</button></td>`;tbody.appendChild(tr);});}
+function renderExpenses(){const tbody=document.querySelector('#expenseTable tbody');tbody.innerHTML='';expenses.forEach((e,i)=>{const d=new Date(e.date).toLocaleString();const tr=document.createElement('tr');tr.innerHTML=`<td>${d}</td><td>${e.desc}</td><td>$${e.amount.toFixed(2)}</td><td><button class="action-btn small" onclick="deleteExpense(${i})">Delete</button></td>`;tbody.appendChild(tr);});}
+function renderTransactions(){const tbody=document.querySelector('#transactionTable tbody');tbody.innerHTML='';transactions.forEach((t,i)=>{const d=new Date(t.date).toLocaleString();const tr=document.createElement('tr');tr.innerHTML=`<td>${d}</td><td>${t.customer}</td><td>${t.product}</td><td>${t.qty}</td><td>$${t.total.toFixed(2)}</td><td><button class="action-btn small" onclick="deleteTransaction(${i})">Delete</button></td>`;tbody.appendChild(tr);});}
+function renderStockHistory(){const box=document.getElementById('stockHistoryList');box.innerHTML='';stockHistory.forEach(s=>{const d=new Date(s.date).toLocaleString();box.innerHTML+=`<div>${d} | ${s.product} | ${s.action} | Qty: ${s.qty}</div>`;});}
+function clearStockHistory(){if(confirm('Clear all stock history?')){stockHistory=[];persistAll();renderStockHistory();}}
+
+// ---------- Summary ----------
+function renderSummary(){let revenue=0,sold=0;products.forEach(p=>{revenue+=p.sold*p.price;sold+=p.sold;});let exp=0;expenses.forEach(e=>{exp+=e.amount;});document.getElementById('total-sales').innerText=sold;document.getElementById('total-revenue').innerText=`$${revenue.toFixed(2)}`;document.getElementById('total-expenses').innerText=`$${exp.toFixed(2)}`;document.getElementById('total-profit').innerText=`$${(revenue-exp).toFixed(2)}`;document.getElementById('total-products').innerText=products.length;document.getElementById('total-customers').innerText=customers.length;}
+
+// ---------- Edit / Delete ----------
+function editField(i,col,val){if(col===0)products[i].name=val;else if(col===1)products[i].price=parseFloat(val)||products[i].price;else if(col===2)products[i].total=parseInt(val)||products[i].total;persistAll();renderAll();}
+function deleteProduct(i){if(confirm('Delete product?')){products.splice(i,1);persistAll();renderAll();}}
+function sellProduct(i){const qty=prompt('Enter quantity sold:');const q=parseInt(qty);if(isNaN(q)||q<=0){alert('Invalid');return;}if(products[i].total-products[i].sold<q){alert('Not enough stock');return;}products[i].sold+=q;transactions.unshift({date:new Date().toISOString(),customer:'Manual',product:products[i].name,qty:q,total:q*products[i].price});stockHistory.unshift({date:new Date().toISOString(),product:products[i].name,action:'Sold',qty:q});persistAll();renderAll();}
+function restockProduct(i){const qty=prompt('Enter restock quantity:');const q=parseInt(qty);if(isNaN(q)||q<=0){alert('Invalid');return;}products[i].total+=q;stockHistory.unshift({date:new Date().toISOString(),product:products[i].name,action:'Restock',qty:q});persistAll();renderAll();}
+function editCustomer(i,val){customers[i].name=val;persistAll();renderAll();}
+function deleteCustomer(i){if(confirm('Delete customer?')){customers.splice(i,1);persistAll();renderAll();}}
+function deleteExpense(i){if(confirm('Delete expense?')){expenses.splice(i,1);persistAll();renderAll();}}
+function deleteTransaction(i){if(confirm('Delete transaction?')){transactions.splice(i,1);persistAll();renderAll();}}
+
+// ---------- Charts ----------
+let soldChart=null,stockChart=null,profitChart=null;
+function renderCharts(){
+const soldLabels=products.map(p=>p.name);
+const soldData=products.map(p=>p.sold);
+const stockData=products.map(p=>p.total-p.sold);
+if(soldChart)soldChart.destroy();
+if(stockChart)stockChart.destroy();
+soldChart=new Chart(document.getElementById('soldChart').getContext('2d'),{type:'bar',data:{labels:soldLabels,datasets:[{label:'Units Sold',data:soldData,backgroundColor:'#16a085'}]},options:{responsive:true}});
+stockChart=new Chart(document.getElementById('stockChart').getContext('2d'),{type:'bar',data:{labels:soldLabels,datasets:[{label:'Remaining Stock',data:stockData,backgroundColor:'#f39c12'}]},options:{responsive:true}});
+}
+function renderProfitChart(){
+const labels=transactions.map(t=>new Date(t.date).toLocaleDateString());
+const profits=transactions.map(t=>t.total);if(profitChart)profitChart.destroy();
+profitChart=new Chart(document.getElementById('profitChart').getContext('2d'),{type:'line',data:{labels:labels,datasets:[{label:'Profit',data:profits,backgroundColor:'rgba(46, 204, 113,0.4)',borderColor:'#2ecc71',fill:true}]},options:{responsive:true,plugins:{legend:{display:true}}}});
+}
+
+// ---------- AI Insights ----------
+function generateAIInsights(){
+  const box=document.getElementById('aiBox');
+  let topProduct=products.sort((a,b)=>b.sold-a.sold)[0];
+  let topCustomer=transactions.reduce((acc,t)=>{acc[t.customer]=(acc[t.customer]||0)+t.total;return acc},{});
+  let topCustName=Object.keys(topCustomer).sort((a,b)=>topCustomer[b]-topCustomer[a])[0];
+  box.innerHTML=`Top Product: ${topProduct?topProduct.name:'N/A'} <br> Top Customer: ${topCustName||'N/A'} <br> Estimated Profit Next Month: $${(products.reduce((a,b)=>a+b.sold*b.price,0)*1.1 - expenses.reduce((a,b)=>a+b.amount,0)).toFixed(2)}`;
+}
+
+// Initial render
+renderAll();
+</script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
